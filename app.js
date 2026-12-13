@@ -34,6 +34,7 @@ function home() {
   <div class="hero">
     <img src="logo.png" alt="" onerror="this.style.display='none'">
     <h1>${esc(CFG.name)}</h1><p>${esc(CFG.appName)} · lyrics that work offline</p>
+    ${CFG.christmas === false ? '' : '<p class="xmas-greet">🎄 Merry Christmas &amp; Happy New Year 🎅</p>'}
   </div>
   <div class="grid">
     <a class="tile t1" href="#/songs">🎵 Songs<br><small>${songs().length} songs</small></a>

@@ -1,0 +1,31 @@
+/* ===== Christmas theme (turn off with christmas:false in config.js) ===== */
+html.xmas{
+  --crimson:#c62828;--orange:#e53935;--gold:#f9a825;--purple:#1b5e20;--navy:#2e7d32;
+  --grad:linear-gradient(135deg,#b71c1c,#d32f2f 38%,#2e7d32 72%,#1b5e20);
+  --bg:#e9f2fb;
+}
+html.xmas[data-theme=dark]{--bg:#08150f;--card:#10241a;--line:#1f3d2c;--text:#f3fbf5;--muted:#9bbfa8}
+html.xmas .top{border-bottom:3px solid var(--gold)}
+html.xmas .t2{background:linear-gradient(135deg,var(--gold),#e53935)}
+html.xmas .t3{background:linear-gradient(135deg,#1b5e20,#2e7d32)}
+html.xmas .t4{background:linear-gradient(135deg,#b71c1c,#1b5e20)}
+.xmas-greet{display:inline-block;margin-top:10px!important;padding:3px 14px;border-radius:99px;background:rgba(0,0,0,.25);font-weight:700}
+
+/* twinkling lights hanging under the header */
+.lights{position:absolute;left:0;right:0;bottom:-15px;height:14px;display:flex;justify-content:space-around;pointer-events:none;overflow:hidden}
+.lights span{width:8px;height:11px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;animation:twinkle 1.6s infinite ease-in-out;box-shadow:0 0 8px currentColor}
+.lights span:nth-child(4n+1){background:#ff5252;color:#ff5252}
+.lights span:nth-child(4n+2){background:#ffd740;color:#ffd740}
+.lights span:nth-child(4n+3){background:#69f0ae;color:#69f0ae}
+.lights span:nth-child(4n+4){background:#40c4ff;color:#40c4ff}
+@keyframes twinkle{0%,100%{opacity:1}50%{opacity:.25}}
+
+/* snow */
+#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
+.pile{position:fixed;left:0;width:100%;height:100px;pointer-events:none;z-index:4;overflow:hidden}
+.mound{position:absolute;bottom:0;left:-10%;width:120%;height:0;background:linear-gradient(#fff,#e3f0ff);border-radius:50% 50% 0 0/100% 100% 0 0;box-shadow:0 -2px 10px rgba(120,170,230,.55)}
+.santa{position:fixed;left:0;display:none;pointer-events:none;z-index:6;font-size:38px;white-space:nowrap;line-height:1;will-change:transform}
+.santa .bubble{position:absolute;right:0;bottom:100%;margin-bottom:4px;font-size:13px;font-weight:800;background:#fff;color:#b71c1c;border-radius:12px;padding:3px 9px;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+#snowbtn{background:rgba(255,255,255,.25);border:0;color:#fff;font-size:18px;width:38px;height:38px;border-radius:50%;margin-right:8px}
+#snowbtn.off{opacity:.5}
+.top .right{display:flex;align-items:center}
