@@ -1,5 +1,5 @@
-const CACHE = 'hos-v2';
-const FILES = ['./','index.html','style.css','christmas.css','christmas.js','config.js','app.js','manifest.json','songs.json','logo.png'];
+const CACHE = 'hos-v3';
+const FILES = ['./','index.html','style.css','christmas.css','christmas.js','config.js','app.js','manifest.json','songs.json','logo.png','icon-192.png','icon-512.png','icon-maskable-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.allSettled(FILES.map(f => c.add(f)))));
