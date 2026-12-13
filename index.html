@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>HOS Songs Book</title>
+<meta name="description" content="HOS Songs Book - House Of Shalom Ministries. Search and read lyrics anywhere, even offline.">
+<meta name="theme-color" content="#7b1fa2">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="HOS Songs Book">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="logo.png">
+<link rel="apple-touch-icon" href="logo.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <a href="#/" class="brand">
+    <img src="logo.png" alt="HOS" class="logo" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'logo-fb',textContent:'✝'}))">
+    <span><b>HOS Songs Book</b><small>House Of Shalom Ministries</small></span>
+  </a>
+  <button id="theme" aria-label="Toggle theme">◐</button>
+</header>
+<main id="app"></main>
+<nav class="tabs">
+  <a href="#/" data-r="">Home</a>
+  <a href="#/songs" data-r="songs">Songs</a>
+  <a href="#/sermon" data-r="sermon">Sermon</a>
+  <a href="#/favs" data-r="favs">Favorites</a>
+  <a href="#/admin" data-r="admin">Admin</a>
+</nav>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

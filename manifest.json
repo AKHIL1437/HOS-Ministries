@@ -1,0 +1,11 @@
+{
+  "name": "HOS Songs Book - House Of Shalom Ministries",
+  "short_name": "HOS Songs",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#fff8f3",
+  "theme_color": "#7b1fa2",
+  "icons": [
+    { "src": "logo.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

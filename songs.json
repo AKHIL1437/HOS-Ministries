@@ -1,0 +1,20 @@
+{
+  "songs": [
+    {
+      "id": "s-amazing-grace",
+      "title": "Amazing Grace",
+      "lang": "English",
+      "category": "Worship",
+      "lyrics": "Amazing grace! How sweet the sound,\nThat saved a wretch like me!\nI once was lost, but now am found,\nWas blind, but now I see.\n\n'Twas grace that taught my heart to fear,\nAnd grace my fears relieved;\nHow precious did that grace appear\nThe hour I first believed."
+    }
+  ],
+  "sermons": [
+    {
+      "id": "m-welcome",
+      "title": "Welcome to House Of Shalom Ministries",
+      "date": "2026-12-13",
+      "preacher": "",
+      "notes": "Sermon notes will appear here. Admin can add new sermons anytime."
+    }
+  ]
+}
