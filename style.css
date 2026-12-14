@@ -59,3 +59,5 @@ textarea{min-height:160px}
 .clab{display:flex;justify-content:space-between;align-items:center;font-size:13px;margin:6px 0}
 input[type=color]{width:46px;height:34px;padding:2px;margin:0;border-radius:8px}
 #ve,#vt{min-height:90px}
+#toast{position:fixed;left:12px;right:12px;bottom:72px;z-index:30;background:#1b5e20;color:#fff;padding:11px 14px;border-radius:12px;text-align:center;font-weight:700;display:none;box-shadow:0 4px 16px rgba(0,0,0,.35)}
+#toast.bad{background:#b71c1c}

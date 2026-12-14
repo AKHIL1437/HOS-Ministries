@@ -49,7 +49,45 @@ window.HOS = { settings, easter, festival };
 let base = { songs: [], sermons: [], verses: [] };
 let local = { songs: [], sermons: [], verses: [], deleted: [], ...ls('hos_local', {}) };
 let favs = ls('hos_favs', []);
-const persist = () => save('hos_local', local);
+const persist = () => { save('hos_local', local); schedulePublish(); };
+let baseLoaded = false;
+const exportData = () => ({ settings: { ...baseSettings, ...localSettings }, songs: songs(), sermons: sermons(), verses: customVerses() });
+
+// ---------- publish to all phones (writes songs.json to the GitHub repo; Vercel redeploys) ----------
+const getPub = () => ls('hos_pub', null);
+const b64 = s => btoa(unescape(encodeURIComponent(s)));
+let pubTimer = null;
+function toast(msg, ok = true, ms = 4000) {
+  let t = $('#toast');
+  if (!t) { t = document.createElement('div'); t.id = 'toast'; document.body.appendChild(t); }
+  t.textContent = msg; t.className = ok ? '' : 'bad'; t.style.display = 'block';
+  clearTimeout(t._t); t._t = setTimeout(() => { t.style.display = 'none'; }, ms);
+}
+function schedulePublish() {
+  const p = getPub(); if (!p || !p.token) return;
+  clearTimeout(pubTimer); pubTimer = setTimeout(() => publish(), 1500);
+}
+async function publish(manual) {
+  const p = getPub();
+  if (!p || !p.token) { if (manual) toast('Set up the access token first', false); return false; }
+  if (!baseLoaded) { toast('Open the app with internet once, then try again', false, 7000); return false; }
+  const api = `https://api.github.com/repos/${p.user}/${p.repo}/contents/songs.json`;
+  const h = { Authorization: 'Bearer ' + p.token, Accept: 'application/vnd.github+json' };
+  try {
+    toast('☁ Publishing…', true, 60000);
+    const g = await fetch(`${api}?ref=${encodeURIComponent(p.branch)}`, { headers: h, cache: 'no-store' });
+    if (!g.ok) throw new Error(g.status === 401 ? 'Wrong token' : g.status === 404 ? 'Repo or songs.json not found (check username / repo / token access)' : 'GitHub error ' + g.status);
+    const { sha } = await g.json();
+    const r = await fetch(api, { method: 'PUT', headers: { ...h, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: 'Update songs from app', content: b64(JSON.stringify(exportData(), null, 2)), sha, branch: p.branch }) });
+    if (!r.ok) throw new Error(r.status === 401 || r.status === 403 ? 'Token has no write permission (Contents: Read and write)' : r.status === 409 || r.status === 422 ? 'Conflict, please try again' : 'GitHub error ' + r.status);
+    toast('✅ Published! All phones update in about 1 minute', true, 7000);
+    return true;
+  } catch (e) {
+    toast('❌ ' + (e.message === 'Failed to fetch' ? 'No internet' : e.message), false, 9000);
+    return false;
+  }
+}
 const merge = (key, seed = []) => {
   const map = new Map();
   seed.forEach(x => map.set(x.id, x)); base[key].forEach(x => map.set(x.id, x)); local[key].forEach(x => map.set(x.id, x));
@@ -213,7 +251,19 @@ function adminView() {
     ['night', 'Night'], ['christmas', 'Christmas'], ['newyear', 'New Year'], ['palmsunday', 'Palm Sunday'], ['goodfriday', 'Good Friday'],
     ['easter', 'Easter'], ['pentecost', 'Pentecost']];
 
+  const pb = getPub() || { user: '', repo: 'hos-songsbook', branch: 'main', token: '' };
   app.innerHTML = `
+    <h2>☁ Publish to all phones</h2>
+    <div class="card">
+      <p class="muted">${pb.token ? '✅ Auto-publish is ON. Every change you make is sent to all phones automatically.' : '❌ Not set up. Songs you add stay on this phone only.'}</p>
+      <label class="lab">GitHub username</label><input id="pu" value="${esc(pb.user)}" autocapitalize="none">
+      <label class="lab">Repository name</label><input id="pr" value="${esc(pb.repo)}" autocapitalize="none">
+      <label class="lab">Branch</label><input id="pbr" value="${esc(pb.branch)}" autocapitalize="none">
+      <label class="lab">Access token (kept only on this phone)</label><input id="pt" type="password" value="${esc(pb.token)}" autocomplete="off">
+      <button class="btn" id="pubsave">Save &amp; publish now</button>
+      <button class="btn alt" id="pubclear">Turn off</button>
+    </div>
+
     <h2>🎨 App Settings</h2>
     <div class="card">
       <label class="lab">App name</label><input id="sn" value="${esc(s.appName)}">
@@ -274,6 +324,16 @@ function adminView() {
     <h2>Songs (${songs().length})</h2><div id="al"></div>
     <h2>Sermons (${sermons().length})</h2><div id="ml"></div>`;
 
+  $('#pubsave').onclick = async () => {
+    const o = { user: $('#pu').value.trim(), repo: $('#pr').value.trim(), branch: $('#pbr').value.trim() || 'main', token: $('#pt').value.trim() };
+    if (!o.user || !o.repo || !o.token) return alert('Username, repository and token are required');
+    save('hos_pub', o);
+    const ok = await publish(true);
+    if (!ok) return;
+    adminView();
+  };
+  $('#pubclear').onclick = () => { try { localStorage.removeItem('hos_pub'); } catch {} adminView(); };
+
   // settings form values
   $('#sm').value = s.themeMode; $('#ssn').checked = s.snow !== false; $('#stoy').value = s.toys || 'both';
   $('#svl').value = s.verseLang || 'en'; $('#scc').checked = !!s.colors;
@@ -290,11 +350,11 @@ function adminView() {
       colors: $('#scc').checked ? { light: col('light'), dark: col('dark') } : null
     };
     save('hos_settings', localSettings); try { localStorage.removeItem('hos_wx'); } catch {}
-    fire(); alert('Settings saved'); adminView();
+    schedulePublish(); fire(); alert('Settings saved'); adminView();
   };
   $('#setreset').onclick = () => {
     if (!confirm('Reset all settings on this device?')) return;
-    localSettings = {}; save('hos_settings', {}); fire(); adminView();
+    localSettings = {}; save('hos_settings', {}); schedulePublish(); fire(); adminView();
   };
 
   // verses
@@ -335,8 +395,7 @@ function adminView() {
     persist(); adminView();
   };
   $('#ex').onclick = () => {
-    const data = { settings: { ...baseSettings, ...localSettings }, songs: songs(), sermons: sermons(), verses: customVerses() };
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const blob = new Blob([JSON.stringify(exportData(), null, 2)], { type: 'application/json' });
     Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: 'songs.json' }).click();
   };
   $('#im').onchange = async e => {
@@ -377,11 +436,42 @@ function route() {
 }
 addEventListener('hashchange', route);
 
-applyBrand();
-fetch('songs.json', { cache: 'no-cache' }).then(r => r.json()).then(d => {
-  base = { songs: d.songs || [], sermons: d.sermons || [], verses: d.verses || [] };
-  baseSettings = d.settings || {}; save('hos_base_settings', baseSettings); fire();
-}).catch(() => {}).finally(route);
+// ---------- live updates: new songs / settings / app version reach every phone automatically ----------
+let lastData = '';
+async function loadData() {
+  try {
+    const txt = await (await fetch('songs.json', { cache: 'no-store' })).text();
+    if (txt === lastData) return false;
+    const d = JSON.parse(txt); lastData = txt;
+    base = { songs: d.songs || [], sermons: d.sermons || [], verses: d.verses || [] };
+    baseSettings = d.settings || {}; save('hos_base_settings', baseSettings); baseLoaded = true; fire();
+    return true;
+  } catch { return false; }
+}
+const inAdmin = () => location.hash.startsWith('#/admin');
+async function refreshData() {
+  if (await loadData() && !inAdmin()) { route(); toast('🎵 New songs & updates received'); }
+}
+const VFILES = ['index.html', 'app.js', 'theme.js', 'style.css', 'effects.css', 'verses.js'];
+async function checkVersion() {
+  if (inAdmin()) return;
+  try {
+    const parts = await Promise.all(VFILES.map(f => fetch(f, { cache: 'no-store' }).then(r => r.ok ? r.text() : Promise.reject())));
+    const sig = hash(parts.join('|')) + ':' + parts.join('').length;
+    const old = localStorage.getItem('hos_ver');
+    if (old && old !== sig) { localStorage.setItem('hos_ver', sig); toast('🔄 New version — updating…'); setTimeout(() => location.reload(), 1500); }
+    else if (!old) localStorage.setItem('hos_ver', sig);
+  } catch {}
+}
+const tick = () => { refreshData(); checkVersion(); };
+document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
+addEventListener('online', tick);
+setInterval(() => { if (!document.hidden) tick(); }, 2 * 60 * 1000);
 
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+applyBrand();
+loadData().finally(() => { route(); setTimeout(checkVersion, 4000); });
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
+  if (reg && reg.update) document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
+}).catch(() => {});
 })();
