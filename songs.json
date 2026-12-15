@@ -1,4 +1,5 @@
 {
+  "settings": {},
   "songs": [
     {
       "id": "s-amazing-grace",
@@ -16,5 +17,6 @@
       "preacher": "",
       "notes": "Sermon notes will appear here. Admin can add new sermons anytime."
     }
-  ]
+  ],
+  "verses": []
 }
