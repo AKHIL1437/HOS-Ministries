@@ -9,7 +9,9 @@
     "city": "Hyderabad",
     "lat": 17.385,
     "lon": 78.4867,
-    "colors": null
+    "colors": null,
+    "fx": "auto",
+    "flake": "soft"
   },
   "songs": [
     {
