@@ -273,9 +273,17 @@ function adminView() {
         <option value="auto">Auto (Christmas Dec 1–Jan 5, Easter week, else Royal)</option>
         <option value="royal">Royal (always)</option><option value="christmas">Christmas (always)</option><option value="easter">Easter (always)</option>
       </select>
-      <label class="chk"><input type="checkbox" id="ssn"> ❄ Snow &amp; cleaning toys (Christmas)</label>
-      <label class="lab">Who cleans the snow?</label>
-      <select id="stoy"><option value="both">Santa and JCB (random)</option><option value="santa">Santa only</option><option value="jcb">JCB only</option></select>
+      <label class="lab">Background effect</label>
+      <select id="sfx">
+        <option value="auto">Auto (snow in Christmas)</option><option value="snow">❄ Snow</option><option value="heavy">❄❄ Heavy snow</option>
+        <option value="rain">🌧 Rain</option><option value="leaves">🍂 Leaves</option><option value="fireflies">✨ Fireflies</option>
+        <option value="stars">🌠 Starfall</option><option value="off">Off</option>
+      </select>
+      <label class="lab">Snow style</label>
+      <select id="sflk"><option value="soft">Soft round snow (like real)</option><option value="symbol">❄ Snowflake symbols</option></select>
+      <label class="lab">Who cleans the snow? (Snow / Heavy snow only)</label>
+      <select id="stoy"><option value="both">Random (Santa, JCB, Snowplough)</option><option value="santa">Santa only</option><option value="jcb">JCB only</option><option value="plough">Snowplough only</option></select>
+      <button class="btn alt" id="sendplough">🚜 Send snowplough now</button>
       <label class="lab">Verse language (default)</label>
       <select id="svl"><option value="en">English</option><option value="te">తెలుగు</option></select>
       <label class="lab">Weather city (for verse)</label>
@@ -335,7 +343,8 @@ function adminView() {
   $('#pubclear').onclick = () => { try { localStorage.removeItem('hos_pub'); } catch {} adminView(); };
 
   // settings form values
-  $('#sm').value = s.themeMode; $('#ssn').checked = s.snow !== false; $('#stoy').value = s.toys || 'both';
+  $('#sm').value = s.themeMode; $('#sfx').value = s.fx || 'auto'; $('#sflk').value = s.flake || 'soft'; $('#stoy').value = s.toys || 'both';
+  $('#sendplough').onclick = () => { if (!(window.HOSTheme && HOSTheme.send('plough'))) alert('Choose Snow or Heavy snow as the background effect (and save) first, then try again.'); };
   $('#svl').value = s.verseLang || 'en'; $('#scc').checked = !!s.colors;
   $('#geo').onclick = () => navigator.geolocation
     ? navigator.geolocation.getCurrentPosition(p => { $('#slat').value = p.coords.latitude.toFixed(4); $('#slon').value = p.coords.longitude.toFixed(4); $('#scity').value = 'My location'; },
@@ -345,7 +354,7 @@ function adminView() {
     const col = m => Object.fromEntries(['bg', 'title', 'a1', 'a2'].map(k => [k, $(`#c-${m}-${k}`).value]));
     localSettings = {
       appName: $('#sn').value.trim() || DEF.appName, church: $('#sc2').value.trim() || DEF.church,
-      themeMode: $('#sm').value, snow: $('#ssn').checked, toys: $('#stoy').value, verseLang: $('#svl').value,
+      themeMode: $('#sm').value, fx: $('#sfx').value, flake: $('#sflk').value, snow: true, toys: $('#stoy').value, verseLang: $('#svl').value,
       city: $('#scity').value.trim() || DEF.city, lat: parseFloat($('#slat').value) || DEF.lat, lon: parseFloat($('#slon').value) || DEF.lon,
       colors: $('#scc').checked ? { light: col('light'), dark: col('dark') } : null
     };
