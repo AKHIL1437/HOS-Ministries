@@ -100,8 +100,41 @@ const PLOUGH = `<svg viewBox="-12 0 182 120" width="96" height="63" aria-hidden=
 <g class="whl"><circle cx="118" cy="82" r="30" fill="#2b2b33"/><rect fill="#1c1c22" x="-3.0" y="-34" width="6" height="7" rx="2" transform="translate(118 82) rotate(0)"/><rect fill="#1c1c22" x="-3.0" y="-34" width="6" height="7" rx="2" transform="translate(118 82) rotate(30)"/><rect fill="#1c1c22" x="-3.0" y="-34" width="6" height="7" rx="2" transform="translate(118 82) rotate(60)"/><rect fill="#1c1c22" x="-3.0" y="-34" width="6" height="7" rx="2" transform="translate(118 82) rotate(90)"/><rect fill="#1c1c22" x="-3.0" y="-34" width="6" height="7" rx="2" transform="translate(118 82) rotate(120)"/><rect fill="#1c1c22" x="-3.0" y="-34" width="6" height="7" rx="2" transform="translate(118 82) rotate(150)"/><rect fill="#1c1c22" x="-3.0" y="-34" width="6" height="7" rx="2" transform="translate(118 82) rotate(180)"/><rect fill="#1c1c22" x="-3.0" y="-34" width="6" height="7" rx="2" transform="translate(118 82) rotate(210)"/><rect fill="#1c1c22" x="-3.0" y="-34" width="6" height="7" rx="2" transform="translate(118 82) rotate(240)"/><rect fill="#1c1c22" x="-3.0" y="-34" width="6" height="7" rx="2" transform="translate(118 82) rotate(270)"/><rect fill="#1c1c22" x="-3.0" y="-34" width="6" height="7" rx="2" transform="translate(118 82) rotate(300)"/><rect fill="#1c1c22" x="-3.0" y="-34" width="6" height="7" rx="2" transform="translate(118 82) rotate(330)"/><circle cx="118" cy="82" r="17" fill="#ffc107"/><circle cx="118" cy="82" r="7" fill="#b8860b"/><circle cx="118" cy="71" r="2" fill="#b8860b"/><circle cx="118" cy="93" r="2" fill="#b8860b"/><circle cx="107" cy="82" r="2" fill="#b8860b"/><circle cx="129" cy="82" r="2" fill="#b8860b"/></g>
 <g class="whl"><circle cx="52" cy="94" r="18" fill="#2b2b33"/><rect fill="#1c1c22" x="-2.5" y="-20" width="5" height="5" rx="2" transform="translate(52 94) rotate(0)"/><rect fill="#1c1c22" x="-2.5" y="-20" width="5" height="5" rx="2" transform="translate(52 94) rotate(40)"/><rect fill="#1c1c22" x="-2.5" y="-20" width="5" height="5" rx="2" transform="translate(52 94) rotate(80)"/><rect fill="#1c1c22" x="-2.5" y="-20" width="5" height="5" rx="2" transform="translate(52 94) rotate(120)"/><rect fill="#1c1c22" x="-2.5" y="-20" width="5" height="5" rx="2" transform="translate(52 94) rotate(160)"/><rect fill="#1c1c22" x="-2.5" y="-20" width="5" height="5" rx="2" transform="translate(52 94) rotate(200)"/><rect fill="#1c1c22" x="-2.5" y="-20" width="5" height="5" rx="2" transform="translate(52 94) rotate(240)"/><rect fill="#1c1c22" x="-2.5" y="-20" width="5" height="5" rx="2" transform="translate(52 94) rotate(280)"/><rect fill="#1c1c22" x="-2.5" y="-20" width="5" height="5" rx="2" transform="translate(52 94) rotate(320)"/><circle cx="52" cy="94" r="10" fill="#ffc107"/><circle cx="52" cy="94" r="4" fill="#b8860b"/></g>
 </g></svg>`;
+const SANTA = `<svg viewBox="0 0 290 120" width="150" height="62" aria-hidden="true"><g class="bob">
+<g class="leg b"><line x1="84" y1="74" x2="92" y2="106" stroke="#7a4a20" stroke-width="5" stroke-linecap="round"/><circle cx="92" cy="108" r="3.5" fill="#3e2723"/></g>
+<g class="leg a"><line x1="46" y1="74" x2="40" y2="106" stroke="#7a4a20" stroke-width="5" stroke-linecap="round"/><circle cx="40" cy="108" r="3.5" fill="#3e2723"/></g>
+<path d="M92 56 Q104 50 106 62 Q100 64 96 60 Z" fill="#c68642"/>
+<ellipse cx="66" cy="62" rx="28" ry="15" fill="#c68642"/><ellipse cx="66" cy="68" rx="22" ry="8" fill="#e0a869"/>
+<path d="M44 40 L52 60 L36 58 Z" fill="#c68642"/><ellipse cx="38" cy="44" rx="14" ry="12" fill="#c68642" transform="rotate(-20 38 44)"/>
+<circle cx="30" cy="38" r="11" fill="#c68642"/><ellipse cx="21" cy="42" rx="8" ry="6" fill="#e0a869"/>
+<circle cx="14" cy="42" r="3.6" fill="#e53935"/><circle cx="14" cy="42" r="7" fill="#ff5252" opacity=".28"/>
+<circle cx="29" cy="34" r="2.2" fill="#3e2723"/><circle cx="29.7" cy="33.3" r=".8" fill="#fff"/>
+<ellipse cx="38" cy="26" rx="4" ry="7" fill="#a86a32" transform="rotate(25 38 26)"/>
+<path d="M26 28 L22 8 M23 15 L14 11 M25 20 L33 10 M31 14 L40 10" fill="none" stroke="#8d5a2b" stroke-width="3" stroke-linecap="round"/>
+<path d="M50 50 Q64 64 80 52" fill="none" stroke="#d32f2f" stroke-width="4"/>
+<circle cx="52" cy="53" r="3.2" fill="#ffd54f"/><circle cx="62" cy="60" r="3.2" fill="#ffd54f"/><circle cx="73" cy="59" r="3.2" fill="#ffd54f"/>
+<g class="leg a"><line x1="88" y1="74" x2="80" y2="106" stroke="#8d5a2b" stroke-width="5" stroke-linecap="round"/><circle cx="80" cy="108" r="3.5" fill="#3e2723"/></g>
+<g class="leg b"><line x1="50" y1="74" x2="56" y2="106" stroke="#8d5a2b" stroke-width="5" stroke-linecap="round"/><circle cx="56" cy="108" r="3.5" fill="#3e2723"/></g>
+<path d="M94 60 Q120 70 138 76" fill="none" stroke="#8d6e63" stroke-width="2"/>
+<path d="M126 108 Q190 118 276 108" fill="none" stroke="#ffc107" stroke-width="4" stroke-linecap="round"/>
+<line x1="160" y1="94" x2="162" y2="112" stroke="#ffc107" stroke-width="3"/><line x1="236" y1="94" x2="238" y2="112" stroke="#ffc107" stroke-width="3"/>
+<ellipse cx="250" cy="46" rx="19" ry="23" fill="#2e7d32"/><path d="M236 26 Q250 32 264 26" fill="none" stroke="#ffc107" stroke-width="3.5"/>
+<path d="M243 30 L241 12 Q241 6 247 6 Q253 6 253 12" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/><path d="M243 30 L241 12 Q241 6 247 6 Q253 6 253 12" fill="none" stroke="#e53935" stroke-width="4.5" stroke-dasharray="3 3.5" stroke-linecap="round"/>
+<path d="M256 30 L260 12 Q261 7 266 8 Q271 9 270 14" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/><path d="M256 30 L260 12 Q261 7 266 8 Q271 9 270 14" fill="none" stroke="#e53935" stroke-width="4.5" stroke-dasharray="3 3.5" stroke-linecap="round"/>
+<rect x="228" y="20" width="14" height="12" rx="2" fill="#e53935"/><line x1="235" y1="20" x2="235" y2="32" stroke="#ffd54f" stroke-width="3"/>
+<ellipse cx="204" cy="56" rx="16" ry="18" fill="#e53935"/><rect x="190" y="58" width="28" height="5" fill="#212121"/><rect x="200" y="57" width="8" height="7" rx="1" fill="#ffc107"/>
+<circle cx="204" cy="34" r="10.5" fill="#ffcc80"/><ellipse cx="204" cy="42" rx="10" ry="7.5" fill="#fff"/><ellipse cx="204" cy="37" rx="6.5" ry="2.8" fill="#fff"/>
+<circle cx="200" cy="32" r="1.5" fill="#3e2723"/><circle cx="208" cy="32" r="1.5" fill="#3e2723"/><circle cx="204" cy="35" r="2" fill="#ef9a9a"/>
+<path d="M193 29 Q204 4 224 22 Q214 24 214 29 Z" fill="#e53935"/><rect x="192" y="26" width="24" height="6" rx="3" fill="#fff"/><circle cx="225" cy="22" r="4" fill="#fff"/>
+<g class="wave"><line x1="192" y1="52" x2="178" y2="38" stroke="#e53935" stroke-width="7" stroke-linecap="round"/><circle cx="177" cy="36" r="4.5" fill="#fff"/></g>
+<path d="M132 58 L272 58 Q278 96 244 98 L172 98 Q134 96 132 58 Z" fill="#d32f2f"/>
+<rect x="130" y="55" width="144" height="5" rx="2.5" fill="#ffc107"/>
+<path d="M170 78 Q186 66 202 78 T234 78" fill="none" stroke="#ffc107" stroke-width="2.6" stroke-linecap="round"/>
+<path d="M132 58 Q122 52 128 44 Q136 38 140 46 Q138 50 134 48" fill="none" stroke="#ffc107" stroke-width="3" stroke-linecap="round"/>
+<line x1="270" y1="60" x2="274" y2="72" stroke="#8d6e63" stroke-width="2"/><circle class="glow" cx="275" cy="80" r="11" fill="#ffe082" opacity=".4"/><rect x="271" y="72" width="8" height="12" rx="2.5" fill="#ffe082" stroke="#ff8f00" stroke-width="1.6"/>
+</g></svg>`;
 const TOYS = {
-  santa: ['Ho Ho Ho! 🎄', '🦌🦌🛷🎅', 5500],
+  santa: ['Ho Ho Ho! 🎄', SANTA, 5800],
   jcb: ['Beep beep! 🎄', JCB, 8500],
   plough: ['Brrm brrm! 🚜', PLOUGH, 8000]
 };

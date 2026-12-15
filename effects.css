@@ -33,3 +33,11 @@ html.scene .hero img{width:72px;height:72px}
 .top .right{display:flex;align-items:center}
 #snowbtn{background:rgba(255,255,255,.25);border:0;color:#fff;font-size:18px;width:38px;height:38px;border-radius:50%;margin-right:8px;display:none}
 #snowbtn.off{opacity:.5}
+
+.toy .leg{transform-box:fill-box;transform-origin:50% 0;animation:gallop .45s ease-in-out infinite alternate}
+.toy .leg.b{animation-delay:-.225s}
+@keyframes gallop{from{transform:rotate(-24deg)}to{transform:rotate(24deg)}}
+.toy .wave{transform-box:fill-box;transform-origin:100% 100%;animation:wave .5s ease-in-out infinite alternate}
+@keyframes wave{from{transform:rotate(-12deg)}to{transform:rotate(14deg)}}
+.toy .glow{animation:glowp 1.2s ease-in-out infinite alternate}
+@keyframes glowp{to{opacity:.12}}
