@@ -40,6 +40,7 @@ h2{margin:14px 0 8px;color:var(--title)}
 .hero{background:var(--grad);color:#fff;border-radius:22px;padding:22px;text-align:center;margin-bottom:14px;border:2px solid var(--gold);box-shadow:var(--gshadow)}
 .hero img{width:96px;height:96px;object-fit:contain;background:#fff;border-radius:20px;padding:6px}
 .hero h1{margin:10px 0 2px;font-size:22px}.hero p{margin:0;opacity:.95}
+.hero p.tag{white-space:nowrap;overflow:visible;font-size:16px}.hero p.tag span{display:inline-block;white-space:nowrap}
 .greet{display:inline-block;margin-top:10px!important;padding:3px 14px;border-radius:99px;background:rgba(0,0,0,.28);font-weight:700}
 
 /* home tiles: glass, tinted with the theme colours only */

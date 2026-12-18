@@ -25,7 +25,8 @@ function detectLang(text) {
 
 // ---------- settings (defaults < config.js < published songs.json < this device) ----------
 const DEF = { appName: 'HOS Songs Book', church: 'House Of Shalom Ministries', themeMode: 'auto', snow: true, toys: 'both',
-  city: 'Hyderabad', lat: 17.385, lon: 78.4867, verseLang: 'en', colors: null };
+  city: 'Hyderabad', lat: 17.385, lon: 78.4867, verseLang: 'en', colors: null,
+  heroTitle: 'Praise The Lord', tagline: 'Welcome To HOUSE OF SHALOM MINISTRIES' };
 let baseSettings = ls('hos_base_settings', {});
 let localSettings = ls('hos_settings', {});
 const settings = () => ({ ...DEF, appName: CF.appName || DEF.appName, church: CF.name || DEF.church, ...baseSettings, ...localSettings });
@@ -242,7 +243,7 @@ function home() {
   app.innerHTML = `
   <div class="hero">
     <img src="logo.png" alt="" onerror="this.style.display='none'">
-    <h1>${esc(s.church)}</h1><p>${esc(s.appName)} · lyrics that work offline</p>
+    <h1>${esc(s.heroTitle)}</h1><p class="tag"><span>${esc(s.tagline)}</span></p>
     ${greet ? `<p class="greet">${greet}</p>` : ''}
   </div>
   <div id="verse"></div>
@@ -253,7 +254,21 @@ function home() {
     <a class="tile t4" href="#/admin">🔐 Admin<br><small>Customize</small></a>
   </div>`;
   showVerse();
+  fitTag(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitTag);
 }
+// keep the welcome line on ONE line: shrink the font to fit this phone's width (16px max, 9px min)
+function fitTag() {
+  const p = document.querySelector('.hero p.tag'), hero = p && p.parentElement; if (!p) return;
+  const sp = p.firstElementChild, cs = getComputedStyle(hero);
+  const avail = hero.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  let fs = 16; p.style.fontSize = fs + 'px';
+  const w = sp.getBoundingClientRect().width;
+  if (w > avail) fs = Math.max(9, Math.floor(fs * avail / w * 10) / 10);
+  p.style.fontSize = fs + 'px';
+  while (fs > 9 && sp.getBoundingClientRect().width > avail) { fs -= 0.3; p.style.fontSize = fs + 'px'; }
+}
+addEventListener('resize', () => fitTag());
+addEventListener('orientationchange', () => setTimeout(fitTag, 250));
 
 let songLang = 'all';
 function songsView() {
@@ -337,7 +352,9 @@ function adminView() {
     <div class="card">
       <label class="lab">App name</label><input id="sn" value="${esc(s.appName)}">
       <label class="lab">Church name</label><input id="sc2" value="${esc(s.church)}">
-      <label class="lab">Banner message (small text under the church name)</label>
+      <label class="lab">Banner big title (top of the home banner)</label><input id="sht" value="${esc(s.heroTitle)}">
+      <label class="lab">Banner welcome line (under the big title)</label><input id="stg" value="${esc(s.tagline)}">
+      <label class="lab">Banner message (small pill at the bottom of the banner)</label>
       <input id="sgr" value="${esc(s.greet || '')}" placeholder="e.g. 🎄 Merry Christmas &amp; Happy New Year 🎅">
       <p class="muted">Empty = automatic (Christmas / Easter greeting). Type <b>-</b> to hide it. You can add emojis too.</p>
       <label class="lab">Theme</label>
@@ -420,7 +437,7 @@ function adminView() {
   $('#setsave').onclick = () => {
     const col = m => Object.fromEntries(['bg', 'title', 'a1', 'a2'].map(k => [k, $(`#c-${m}-${k}`).value]));
     localSettings = {
-      appName: $('#sn').value.trim() || DEF.appName, church: $('#sc2').value.trim() || DEF.church, greet: $('#sgr').value.trim(),
+      appName: $('#sn').value.trim() || DEF.appName, church: $('#sc2').value.trim() || DEF.church, greet: $('#sgr').value.trim(), heroTitle: $('#sht').value.trim() || DEF.heroTitle, tagline: $('#stg').value.trim() || DEF.tagline,
       themeMode: $('#sm').value, fx: $('#sfx').value, flake: $('#sflk').value, shakeRev: $('#srev').checked, snow: true, toys: $('#stoy').value, verseLang: $('#svl').value,
       city: $('#scity').value.trim() || DEF.city, lat: parseFloat($('#slat').value) || DEF.lat, lon: parseFloat($('#slon').value) || DEF.lon,
       colors: $('#scc').checked ? { light: col('light'), dark: col('dark') } : null
