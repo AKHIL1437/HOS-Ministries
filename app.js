@@ -26,7 +26,7 @@ function detectLang(text) {
 // ---------- settings (defaults < config.js < published songs.json < this device) ----------
 const DEF = { appName: 'HOS Songs Book', church: 'House Of Shalom Ministries', themeMode: 'auto', snow: true, toys: 'both',
   city: 'Hyderabad', lat: 17.385, lon: 78.4867, verseLang: 'en', colors: null,
-  heroTitle: 'Praise The Lord', tagline: 'Welcome To HOUSE OF SHALOM MINISTRIES' };
+  heroTitle: 'Praise The Lord', tagline: 'Welcome To HOUSE OF SHALOM MINISTRIES', loginOn: true, memberHook: '' };
 let baseSettings = ls('hos_base_settings', {});
 let localSettings = ls('hos_settings', {});
 const settings = () => ({ ...DEF, appName: CF.appName || DEF.appName, church: CF.name || DEF.church, ...baseSettings, ...localSettings });
@@ -236,14 +236,14 @@ function scheduleMidnight() {
 // ---------- views ----------
 const isHome = () => ['', '#', '#/'].includes(location.hash);
 function home() {
-  const s = settings(), th = (window.HOSTheme && HOSTheme.active()) || 'royal';
+  const s = settings(), th = (window.HOSTheme && HOSTheme.active()) || 'royal', u = getUser();
   const auto = th === 'christmas' ? '🎄 Merry Christmas &amp; Happy New Year 🎅' : th === 'easter' ? '🌅 Happy Easter — He is risen!' : '';
   const own = (s.greet || '').trim();
   const greet = own === '-' ? '' : own ? esc(own) : auto;            // own text from Admin; "-" hides it; empty = automatic by season
   app.innerHTML = `
   <div class="hero">
     <img src="logo.png" alt="" onerror="this.style.display='none'">
-    <h1>${esc(s.heroTitle)}</h1><p class="tag"><span>${esc(s.tagline)}</span></p>
+    <h1>${esc(s.heroTitle)}${u ? ` <span class="uname" id="uname" title="Tap to change">${esc(u.name)}</span>` : ''}</h1><p class="tag"><span>${esc(s.tagline)}</span></p>
     ${greet ? `<p class="greet">${greet}</p>` : ''}
   </div>
   <div id="verse"></div>
@@ -254,6 +254,7 @@ function home() {
     <a class="tile t4" href="#/admin">🔐 Admin<br><small>Customize</small></a>
   </div>`;
   showVerse();
+  const un = $('#uname'); if (un) un.onclick = () => loginView(true);
   fitTag(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitTag);
 }
 // keep the welcome line on ONE line: shrink the font to fit this phone's width (16px max, 9px min)
@@ -354,6 +355,9 @@ function adminView() {
       <label class="lab">Church name</label><input id="sc2" value="${esc(s.church)}">
       <label class="lab">Banner big title (top of the home banner)</label><input id="sht" value="${esc(s.heroTitle)}">
       <label class="lab">Banner welcome line (under the big title)</label><input id="stg" value="${esc(s.tagline)}">
+      <label class="chk"><input type="checkbox" id="slo"> Ask name + mobile number when someone opens the app for the first time</label>
+      <label class="lab">Members list link (optional — adds each new member to your private Google Sheet)</label>
+      <input id="smh" value="${esc(s.memberHook || '')}" placeholder="https://script.google.com/macros/s/.../exec">
       <label class="lab">Banner message (small pill at the bottom of the banner)</label>
       <input id="sgr" value="${esc(s.greet || '')}" placeholder="e.g. 🎄 Merry Christmas &amp; Happy New Year 🎅">
       <p class="muted">Empty = automatic (Christmas / Easter greeting). Type <b>-</b> to hide it. You can add emojis too.</p>
@@ -429,7 +433,7 @@ function adminView() {
   // settings form values
   $('#sm').value = s.themeMode; $('#sfx').value = s.fx || 'auto'; $('#sflk').value = s.flake || 'soft'; $('#stoy').value = s.toys || 'both';
   $('#sendplough').onclick = () => { if (!(window.HOSTheme && HOSTheme.send('plough'))) alert('Choose Snow or Heavy snow as the background effect (and save) first, then try again.'); };
-  $('#svl').value = s.verseLang || 'en'; $('#scc').checked = !!s.colors; $('#srev').checked = !!s.shakeRev;
+  $('#svl').value = s.verseLang || 'en'; $('#scc').checked = !!s.colors; $('#srev').checked = !!s.shakeRev; $('#slo').checked = s.loginOn !== false;
   $('#geo').onclick = () => navigator.geolocation
     ? navigator.geolocation.getCurrentPosition(p => { $('#slat').value = p.coords.latitude.toFixed(4); $('#slon').value = p.coords.longitude.toFixed(4); $('#scity').value = 'My location'; },
       () => alert('Location permission denied'))
@@ -437,7 +441,7 @@ function adminView() {
   $('#setsave').onclick = () => {
     const col = m => Object.fromEntries(['bg', 'title', 'a1', 'a2'].map(k => [k, $(`#c-${m}-${k}`).value]));
     localSettings = {
-      appName: $('#sn').value.trim() || DEF.appName, church: $('#sc2').value.trim() || DEF.church, greet: $('#sgr').value.trim(), heroTitle: $('#sht').value.trim() || DEF.heroTitle, tagline: $('#stg').value.trim() || DEF.tagline,
+      appName: $('#sn').value.trim() || DEF.appName, church: $('#sc2').value.trim() || DEF.church, greet: $('#sgr').value.trim(), heroTitle: $('#sht').value.trim() || DEF.heroTitle, tagline: $('#stg').value.trim() || DEF.tagline, loginOn: $('#slo').checked, memberHook: $('#smh').value.trim(),
       themeMode: $('#sm').value, fx: $('#sfx').value, flake: $('#sflk').value, shakeRev: $('#srev').checked, snow: true, toys: $('#stoy').value, verseLang: $('#svl').value,
       city: $('#scity').value.trim() || DEF.city, lat: parseFloat($('#slat').value) || DEF.lat, lon: parseFloat($('#slon').value) || DEF.lon,
       colors: $('#scc').checked ? { light: col('light'), dark: col('dark') } : null
@@ -516,6 +520,56 @@ function del(id, key) {
   local[key] = local[key].filter(x => x.id !== id); local.deleted.push(id); persist(); adminView();
 }
 
+// ---------- member login: name + mobile number, asked once on each phone ----------
+const getUser = () => ls('hos_user', null);
+function cleanPhone(raw) {
+  const t = String(raw || '').trim(); let d = t.replace(/\D/g, '');
+  if (t.startsWith('+') && !t.startsWith('+91')) return d.length >= 8 && d.length <= 15 ? '+' + d : null;   // other countries
+  if (d.length === 12 && d.startsWith('91')) d = d.slice(2);
+  if (d.length === 11 && d.startsWith('0')) d = d.slice(1);
+  return /^[6-9]\d{9}$/.test(d) ? d : null;                                                                // Indian mobile
+}
+function sendMember(u) {                       // optional: add the member to the church's own private sheet (Admin → Members list link)
+  const url = String(settings().memberHook || '').trim(); if (!/^https:\/\//.test(url)) return;
+  try {
+    fetch(url, { method: 'POST', mode: 'no-cors', keepalive: true, headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ name: u.name, phone: u.phone, church: settings().church, at: new Date().toISOString() }) }).catch(() => {});
+  } catch {}
+}
+function loginView(edit) {
+  const s = settings(), u = getUser() || {}, old = $('#login'); if (old) old.remove();
+  const el = document.createElement('div'); el.id = 'login'; if (edit) el.dataset.edit = '1';
+  el.innerHTML = `<form class="lbox" autocomplete="on" novalidate>
+    <img src="logo.png" alt="" onerror="this.style.display='none'">
+    <h2>${esc(s.heroTitle)} 🙏</h2><p>${esc(s.tagline)}</p>
+    <label for="lname">Name · పేరు</label>
+    <input id="lname" name="name" autocomplete="name" maxlength="40" value="${esc(u.name || '')}" placeholder="Your name">
+    <label for="lphone">Mobile number · మొబైల్ నంబర్</label>
+    <input id="lphone" name="tel" type="tel" inputmode="tel" autocomplete="tel" maxlength="16" value="${esc(u.phone || '')}" placeholder="10-digit mobile number">
+    <small class="lnote">${s.memberHook ? 'Your name and number are shared only with ' + esc(s.church) + '.' : 'Your name and number are saved only on this phone.'}</small>
+    <div class="lerr" id="lerr"></div>
+    <button class="btn" type="submit">${edit ? 'Save' : 'Continue'}</button>
+    ${edit ? '<button class="btn alt" type="button" id="lcancel">Cancel</button>' : ''}
+  </form>`;
+  document.body.appendChild(el);
+  const q = x => el.querySelector(x);
+  if (edit) q('#lcancel').onclick = () => el.remove();
+  q('form').onsubmit = ev => {
+    ev.preventDefault();
+    const name = q('#lname').value.trim().replace(/\s+/g, ' '), phone = cleanPhone(q('#lphone').value), err = q('#lerr');
+    if (name.length < 2 || !/\p{L}/u.test(name)) { err.textContent = 'Please enter your name · దయచేసి మీ పేరు రాయండి'; return; }
+    if (!phone) { err.textContent = 'Enter a valid mobile number · సరైన మొబైల్ నంబర్ రాయండి'; return; }
+    const rec = { name, phone, at: Date.now() }; save('hos_user', rec); sendMember(rec);
+    el.remove(); route();
+  };
+  if (!edit) setTimeout(() => { try { q('#lname').focus(); } catch {} }, 300);
+}
+function loginGate() {                          // first open on a phone: ask once; never again after that
+  const need = settings().loginOn !== false && !getUser(), el = $('#login');
+  if (need && !el) loginView(false); else if (!need && el && !el.dataset.edit) el.remove();
+}
+addEventListener('hos:settings', loginGate);
+
 // ---------- router ----------
 function route() {
   const parts = location.hash.replace(/^#\/?/, '').split('/'), r = parts[0], id = parts[1];
@@ -560,7 +614,7 @@ addEventListener('pageshow', dayCheck);
 setInterval(() => { if (!document.hidden) tick(); }, 2 * 60 * 1000);
 scheduleMidnight();
 
-applyBrand();
+applyBrand(); loginGate();
 loadData().finally(() => { route(); setTimeout(checkVersion, 4000); });
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {

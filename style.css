@@ -114,3 +114,18 @@ input[type=color]{width:46px;height:34px;padding:2px;margin:0;border-radius:8px}
 #ve,#vt{min-height:90px}
 #toast{position:fixed;left:12px;right:12px;bottom:78px;z-index:30;background:rgba(27,94,32,.92);color:#fff;padding:11px 14px;border-radius:14px;text-align:center;font-weight:700;display:none;box-shadow:0 4px 16px rgba(0,0,0,.35);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 #toast.bad{background:rgba(183,28,28,.94)}
+
+/* member name beside the title (Times New Roman style) */
+.uname{display:inline-block;max-width:100%;overflow-wrap:anywhere;font-family:'Times New Roman',Times,'Liberation Serif','Noto Serif',serif;font-weight:700;color:var(--gold);cursor:pointer;letter-spacing:.2px}
+html.scene .uname,.hero .uname{color:#ffd166}
+/* first-open login (glass card) */
+#login{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:18px;overflow:auto;background:rgba(6,10,32,.6);-webkit-backdrop-filter:blur(18px) saturate(1.2);backdrop-filter:blur(18px) saturate(1.2)}
+.lbox{width:100%;max-width:380px;margin:auto;padding:22px 20px;border-radius:26px;text-align:center;color:var(--text);background:var(--glass);border:1px solid var(--glassline);box-shadow:var(--gshadow);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.lbox{background:var(--card)}}
+.lbox img{width:72px;height:72px;object-fit:contain;background:#fff;border-radius:18px;padding:5px}
+.lbox h2{margin:10px 0 2px;color:var(--title);font-size:22px}
+.lbox p{margin:0 0 8px;color:var(--text);opacity:.85;font-size:14px}
+.lbox label{display:block;text-align:left;font-weight:700;font-size:13px;margin-top:8px}
+.lbox .btn{width:100%;margin-top:6px}
+.lnote{display:block;margin-top:8px;color:var(--text);opacity:.75}
+.lerr{min-height:20px;margin:6px 0 2px;color:#c62828;font-size:13px;font-weight:600}
