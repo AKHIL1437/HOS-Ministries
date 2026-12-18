@@ -42,3 +42,22 @@ window.VERSES = [
 {id:"x01",ref:"Matthew 6:33",refTe:"మత్తయి 6:33",en:"But seek ye first the kingdom of God, and his righteousness; and all these things shall be added unto you.",te:"మీరు మొదట ఆయన రాజ్యమును ఆయన నీతిని వెదకుడి; అప్పుడు వీటితోకూడ ఇవన్నియు మీకనుగ్రహింపబడును.",tags:["general"]},
 {id:"x02",ref:"Psalm 34:8",refTe:"కీర్తనలు 34:8",en:"O taste and see that the LORD is good: blessed is the man that trusteth in him.",te:"యెహోవా దయాళుడని రుచిచూచి తెలిసికొనుడి; ఆయనను ఆశ్రయించు నరులు ధన్యులు.",tags:["general"]}
 ];
+
+// ---- extra verses by reference only: the text (Telugu + English) is read from the Bible data, so it is always the real text ----
+// [reference, tags]. Tags: general sun rain cloud storm hot cold christmas newyear ...
+window.VREFS = [
+["Isaiah 7:14","christmas"],["Micah 5:2","christmas"],["Luke 1:30-31","christmas"],["Luke 1:46-47","christmas"],["Matthew 1:21","christmas"],
+["Luke 2:10","christmas"],["Luke 2:12","christmas"],["Luke 2:15","christmas"],["Luke 2:19","christmas"],["Matthew 2:2","christmas"],
+["Matthew 2:10-11","christmas"],["John 1:1","christmas"],["John 1:9","christmas"],["John 1:12","christmas"],["Galatians 4:4-5","christmas"],
+["Titus 2:11","christmas"],["1 John 4:9","christmas"],["Philippians 2:6-7","christmas"],["2 Corinthians 9:15","christmas"],["Isaiah 60:1","christmas"],
+["Luke 2:30-32","christmas"],["Hebrews 1:1-2","christmas"],["Isaiah 9:2","christmas"],["Luke 1:78-79","christmas"],["1 Timothy 1:15","christmas"],
+["John 3:17","christmas"],["Isaiah 40:5","christmas"],["Luke 1:37","christmas"],
+["Proverbs 3:5-6","general"],["Proverbs 16:3","general"],["Proverbs 18:10","general"],["Joshua 1:9","general"],["Isaiah 40:31","general"],
+["Isaiah 26:3","general"],["Jeremiah 33:3","general"],["Romans 8:28","general"],["Romans 8:31","general"],["Romans 12:12","general"],
+["1 Corinthians 16:13-14","general"],["2 Corinthians 5:7","general"],["Galatians 6:9","general"],["Ephesians 2:8-9","general"],["Ephesians 6:10","general"],
+["Philippians 4:6-7","general"],["Colossians 3:23","general"],["1 Thessalonians 5:16-18","general"],["2 Timothy 1:7","general"],["Hebrews 11:1","general"],
+["Hebrews 13:8","general"],["James 1:5","general"],["1 Peter 5:7","general"],["1 John 4:19","general"],["John 14:6","general"],
+["John 14:27","general"],["John 15:5","general"],["Matthew 5:16","general"],["Matthew 28:20","general"],["Mark 11:24","general"]
+];
+// fixed verses for special days (MM-DD)
+(function () { const pin = (id, d) => { const v = window.VERSES.find(x => x.id === id); if (v) v.on = d; }; pin('c01', '12-24'); pin('c02', '12-25'); })();

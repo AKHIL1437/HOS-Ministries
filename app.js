@@ -7,6 +7,22 @@ const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } cat
 const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 const CF = window.CFG || {};
 
+// ---------- languages: only English and Telugu are allowed ----------
+const LANGS = ['Telugu', 'English'];
+function detectLang(text) {
+  let te = 0, en = 0, other = 0;
+  for (const ch of String(text || '')) {
+    const c = ch.codePointAt(0);
+    if (c >= 0x0C00 && c <= 0x0C7F) te++;
+    else if ((c >= 65 && c <= 90) || (c >= 97 && c <= 122)) en++;
+    else if (c > 0x24F && /\p{L}/u.test(ch)) other++;      // Hindi (Devanagari) and every other script
+  }
+  const tot = te + en + other;
+  if (!tot || other / tot > 0.15) return null;
+  if (te / tot > 0.25) return 'Telugu';
+  return en / tot > 0.6 ? 'English' : null;
+}
+
 // ---------- settings (defaults < config.js < published songs.json < this device) ----------
 const DEF = { appName: 'HOS Songs Book', church: 'House Of Shalom Ministries', themeMode: 'auto', snow: true, toys: 'both',
   city: 'Hyderabad', lat: 17.385, lon: 78.4867, verseLang: 'en', colors: null };
@@ -63,6 +79,7 @@ function toast(msg, ok = true, ms = 4000) {
   t.textContent = msg; t.className = ok ? '' : 'bad'; t.style.display = 'block';
   clearTimeout(t._t); t._t = setTimeout(() => { t.style.display = 'none'; }, ms);
 }
+window.HOS.util = { esc, ls, save, toast };
 function schedulePublish() {
   const p = getPub(); if (!p || !p.token) return;
   clearTimeout(pubTimer); pubTimer = setTimeout(() => publish(), 1500);
@@ -94,7 +111,7 @@ const merge = (key, seed = []) => {
   local.deleted.forEach(id => map.delete(id));
   return [...map.values()];
 };
-const songs = () => merge('songs').sort((a, b) => a.title.localeCompare(b.title));
+const songs = () => merge('songs').map(x => LANGS.includes(x.lang) ? x : { ...x, lang: detectLang(x.title + ' ' + x.lyrics) }).filter(x => x.lang).sort((a, b) => a.title.localeCompare(b.title));
 const sermons = () => merge('sermons').sort((a, b) => (b.date || '').localeCompare(a.date || ''));
 const verses = () => merge('verses', window.VERSES || []);
 const builtinIds = new Set((window.VERSES || []).map(v => v.id));
@@ -107,13 +124,15 @@ $('#theme').onclick = () => setTheme(document.documentElement.dataset.theme === 
 
 const songCard = s => `<a class="card" href="#/song/${s.id}"><h3>${esc(s.title)}</h3><small><span class="chip">${esc(s.lang)}</span>${esc(s.category || '')}</small></a>`;
 
-// ---------- verse of the day (festival / weather / season aware) ----------
+// ---------- verse of the day: ONE verse per calendar day, changes at 12:00 am (festival / weather aware) ----------
 const WHY = { christmas: '🎄 Christmas', newyear: '🎆 New Year', palmsunday: '🌿 Palm Sunday', goodfriday: '✝ Good Friday',
-  easter: '🌅 Easter', pentecost: '🔥 Pentecost', night: '🌙 Night', sun: '☀ Sunny day', rain: '🌧 Rainy day', cloud: '☁ Cloudy day',
+  easter: '🌅 Easter', pentecost: '🔥 Pentecost', sun: '☀ Sunny day', rain: '🌧 Rainy day', cloud: '☁ Cloudy day',
   storm: '⛈ Stormy day', hot: '🥵 Hot day', cold: '❄ Cold day', general: '📖 Today' };
 const WXKEYS = ['sun', 'rain', 'cloud', 'storm', 'hot', 'cold'];
 const seasonWx = d => { const m = d.getMonth(); return m >= 2 && m <= 4 ? 'hot' : m >= 5 && m <= 8 ? 'rain' : (m === 9 ? 'sun' : 'cold'); };
 const hash = s => { let h = 0; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
+const pad2 = n => String(n).padStart(2, '0');
+const todayStr = (d = new Date()) => d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
 
 async function getWx() {
   const s = settings(), c = ls('hos_wx', null);
@@ -130,34 +149,87 @@ async function getWx() {
     else if (wx !== 'rain' && wx !== 'storm' && temp <= 16) wx = 'cold';
     const o = { t: Date.now(), lat: s.lat, lon: s.lon, wx, temp, live: true };
     save('hos_wx', o); return o;
-  } catch { return c; }
+  } catch { return c && Date.now() - c.t < 12 * 36e5 ? c : null; }
 }
 
-function verseFor(w) {
-  const d = new Date(), fest = festival(d), hr = d.getHours();
-  const wx = w ? w.wx : seasonWx(d);
-  const keys = []; if (fest) keys.push(fest); else if (hr >= 21 || hr < 4) keys.push('night');
-  keys.push(wx, 'general');
-  const all = verses();
-  const key = keys.find(k => all.some(v => v.tags.includes(k))) || 'general';
-  const pool = all.filter(v => v.tags.includes(key));
-  const day = d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate();
-  return { v: pool[hash(day + key) % pool.length] || all[0], key, w };
+const refVerses = () => (window.VREFS || []).map(([ref, tags], n) => ({ id: 'r' + pad2(n), ref, tags: tags.split(','), ref_only: true }));
+const allVerses = () => [...verses(), ...refVerses()];
+// Picks the verse for a calendar day. Every day gets the next verse in a shuffled order, so two days in a row are never the same.
+function pickVerse(d, key, prevId) {
+  const all = allVerses(), md = pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()), fest = festival(d);
+  let pool = fest ? all.filter(v => v.tags.includes(fest))
+    : all.filter(v => v.tags.includes(key) || v.tags.includes('general') || v.tags.includes('night'));
+  if (!pool.length) pool = all;
+  pool = pool.slice().sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+  const pin = pool.find(v => v.on === md); if (pin) return pin;
+  pool = pool.filter(v => !v.on);                               // pinned verses are kept for their own day
+  const dayNo = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
+  const stride = [7, 11, 13, 17, 19].find(n => pool.length % n !== 0) || 1;
+  let i = (dayNo * stride) % pool.length;
+  if (pool.length > 1 && pool[i].id === prevId) i = (i + 1) % pool.length;
+  return pool[i];
+}
+window.HOS.pickVerse = pickVerse;
+
+const vcache = {};
+async function vTextFor(v, lang) {
+  const own = lang === 'te' ? v.te : v.en; if (own) return own;
+  if (!v.ref_only || !window.HOSBible) return null;
+  const k = v.id + lang; if (vcache[k]) return vcache[k];
+  try { const t = await HOSBible.verseText(v.ref, lang); if (t) vcache[k] = t; return t; } catch { return null; }
+}
+const fallbackVerse = key => {
+  const pool = verses().filter(x => x.en && (x.tags.includes(key) || x.tags.includes('general')));
+  return pool.length ? pool[Math.floor(Date.now() / 864e5) % pool.length] : null;
+};
+
+let vDay = todayStr();
+async function showVerse() {
+  const d = new Date(), today = todayStr(d);
+  let lock = ls('hos_vday', null);
+  if (!(lock && lock.date === today)) {
+    if ($('#verse')) $('#verse').innerHTML = '<div class="verse"><span class="vtitle">📖 Verse of the Day</span><p class="vtext">…</p></div>';
+    const fest = festival(d);
+    const w = fest ? null : await getWx();
+    const key = fest || (w ? w.wx : seasonWx(d));
+    const v = pickVerse(d, key, lock && lock.id);
+    lock = { date: today, key, id: v.id, temp: w && w.live ? w.temp : null, live: !!(w && w.live) };
+    save('hos_vday', lock);
+  }
+  vDay = today;
+  const v = allVerses().find(x => x.id === lock.id) || pickVerse(d, lock.key, null);
+  drawVerse({ v, key: lock.key, temp: lock.temp, live: lock.live });
 }
 
-function renderVerse(r) {
-  const box = $('#verse'); if (!box || !r.v) return;
+async function drawVerse(r) {
   const lang = ls('hos_vlang', null) || settings().verseLang || 'en';
-  const v = r.v, te = lang === 'te' && v.te;
+  let v = r.v, text = await vTextFor(v, lang), te = lang === 'te', note = '';
+  if (!text) {
+    const alt = v.ref_only ? fallbackVerse(r.key) : null;
+    if (alt) { v = alt; text = await vTextFor(v, lang); }
+    if (!text) { text = v.en; te = false; note = lang === 'te' ? 'Telugu text is not available for this verse yet' : ''; }
+  }
+  const box = $('#verse'); if (!box || !text) return;
+  const B = window.HOSBible, loc = B && B.locate(v.ref);
+  const ref = te ? (v.refTe || (B ? B.refTe(v.ref) : v.ref)) : v.ref;
   let why = WHY[r.key] || WHY.general;
-  if (WXKEYS.includes(r.key)) why += r.w && r.w.live ? ` · ${esc(settings().city)} ${r.w.temp}°C` : ' · season';
+  if (WXKEYS.includes(r.key)) why += r.live ? ` · ${esc(settings().city)} ${r.temp}°C` : ' · season';
   box.innerHTML = `<div class="verse">
     <div class="vhead"><span class="vtitle">📖 Verse of the Day</span>
       <span class="vlang"><button data-l="en" class="${te ? '' : 'on'}">EN</button><button data-l="te" class="${te ? 'on' : ''}">తెలుగు</button></span></div>
-    <p class="vtext${te ? ' te' : ''}">${esc(te ? v.te : v.en)}</p>
-    ${lang === 'te' && !v.te ? '<small class="muted">(Telugu not added for this verse)</small>' : ''}
-    <div class="vfoot"><b class="vref">${esc(te && v.refTe ? v.refTe : v.ref)}</b><span class="vwhy">${why}</span></div></div>`;
-  box.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { save('hos_vlang', b.dataset.l); renderVerse(r); });
+    <p class="vtext${te ? ' te' : ''}"${te ? ' lang="te"' : ''}>${esc(text)}</p>
+    ${note ? `<small class="muted">${esc(note)}</small>` : ''}
+    <div class="vfoot">${loc ? `<a class="vref" href="#/bible/${loc.i}/${loc.ch}"><b>${esc(ref)}</b> ›</a>` : `<b class="vref">${esc(ref)}</b>`}<span class="vwhy">${why}</span></div></div>`;
+  box.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { save('hos_vlang', b.dataset.l); drawVerse(r); });
+}
+
+// at 12:00 am the verse (and the automatic theme) changes by itself, even if the app is left open
+let midT = null;
+function dayCheck() { if (todayStr() !== vDay) { vDay = todayStr(); fire(); if (isHome()) home(); } }
+function scheduleMidnight() {
+  clearTimeout(midT);
+  const n = new Date(), next = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1, 0, 0, 2);
+  midT = setTimeout(() => { dayCheck(); scheduleMidnight(); }, Math.max(1000, next - n));
 }
 
 // ---------- views ----------
@@ -174,26 +246,28 @@ function home() {
   <div id="verse"></div>
   <div class="grid">
     <a class="tile t1" href="#/songs">🎵 Songs<br><small>${songs().length} songs</small></a>
-    <a class="tile t2" href="#/sermon">📖 Sermon<br><small>${sermons().length} notes</small></a>
+    <a class="tile t2" href="#/bible">📖 Bible · బైబిల్<br><small>Telugu · English</small></a>
     <a class="tile t3" href="#/favs">❤️ Favorites<br><small>${favs.length} saved</small></a>
     <a class="tile t4" href="#/admin">🔐 Admin<br><small>Customize</small></a>
   </div>`;
-  renderVerse(verseFor(ls('hos_wx', null)));
-  getWx().then(w => { if (isHome()) renderVerse(verseFor(w)); });
+  showVerse();
 }
 
+let songLang = 'all';
 function songsView() {
   const cats = ['All', ...new Set(songs().map(s => s.category).filter(Boolean))];
   app.innerHTML = `
+    <div class="seg three" id="lg">${[['all', 'All'], ['Telugu', 'తెలుగు'], ['English', 'English']].map(([k, t]) => `<button data-g="${k}" class="${songLang === k ? 'on' : ''}">${t}</button>`).join('')}</div>
     <input id="q" type="search" placeholder="Search title or lyrics…" autocomplete="off">
     <select id="cat">${cats.map(c => `<option>${esc(c)}</option>`).join('')}</select>
     <div id="list"></div>`;
   const run = () => {
     const q = $('#q').value.trim().toLowerCase(), c = $('#cat').value;
-    const r = songs().filter(s => (c === 'All' || s.category === c) &&
+    const r = songs().filter(s => (songLang === 'all' || s.lang === songLang) && (c === 'All' || s.category === c) &&
       (!q || s.title.toLowerCase().includes(q) || s.lyrics.toLowerCase().includes(q)));
     $('#list').innerHTML = r.map(songCard).join('') || '<p class="empty">No songs found</p>';
   };
+  app.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { songLang = b.dataset.g; app.querySelectorAll('[data-g]').forEach(x => x.classList.toggle('on', x === b)); run(); });
   $('#q').oninput = run; $('#cat').onchange = run; run();
 }
 
@@ -221,13 +295,6 @@ function songView(id) {
 function favsView() {
   const r = songs().filter(s => favs.includes(s.id));
   app.innerHTML = '<h2>❤️ Favorites</h2>' + (r.map(songCard).join('') || '<p class="empty">No favorites yet. Open a song and tap Favorite.</p>');
-}
-
-function sermonView() {
-  app.innerHTML = '<h2>📖 Sermon Notes</h2>' + (sermons().map(m => `
-    <div class="card"><h3>${esc(m.title)}</h3>
-    <small>${esc(m.date || '')} ${m.preacher ? '· ' + esc(m.preacher) : ''}</small>
-    <p style="white-space:pre-wrap">${esc(m.notes)}</p></div>`).join('') || '<p class="empty">No sermons yet</p>');
 }
 
 // ---------- admin ----------
@@ -284,6 +351,8 @@ function adminView() {
       <label class="lab">Who cleans the snow? (Snow / Heavy snow only)</label>
       <select id="stoy"><option value="both">Random (Santa, JCB, Snowplough)</option><option value="santa">Santa only</option><option value="jcb">JCB only</option><option value="plough">Snowplough only</option></select>
       <button class="btn alt" id="sendplough">🚜 Send snowplough now</button>
+      <p class="muted">👆 Swipe a finger over the snow to brush it away. 📳 Shake the phone to shake the snow off; move the phone left or right and the snow moves the same way.</p>
+      <label class="chk"><input type="checkbox" id="srev"> Reverse shake direction (if snow moves the opposite way on your phone)</label>
       <label class="lab">Verse language (default)</label>
       <select id="svl"><option value="en">English</option><option value="te">తెలుగు</option></select>
       <label class="lab">Weather city (for verse)</label>
@@ -306,22 +375,16 @@ function adminView() {
     <h2>➕ Add / Edit Song</h2>
     <input type="hidden" id="sid">
     <input id="st" placeholder="Song title">
-    <select id="sl">${opt(CF.languages || ['Telugu', 'English'])}</select>
     <select id="sc">${opt(CF.categories || ['Worship'])}</select>
     <textarea id="sy" placeholder="Lyrics…"></textarea>
+    <p class="muted">🌐 Language is detected automatically. Only <b>English</b> and <b>Telugu</b> songs are allowed (no Hindi). Only add songs your church wrote or has permission to use.</p>
     <button class="btn" id="ss">Save song</button>
     <button class="btn alt" id="sx">Clear</button>
 
     <h2>📥 Bulk add songs</h2>
     <p class="muted">Separate songs with a line containing only <b>---</b>. First line of each song = title.</p>
     <textarea id="bulk" placeholder="Song title&#10;lyrics...&#10;---&#10;Next title&#10;lyrics..."></textarea>
-    <select id="bl">${opt(CF.languages || ['Telugu', 'English'])}</select>
     <button class="btn" id="bs">Import songs</button>
-
-    <h2>📖 Add Sermon</h2>
-    <input id="mt" placeholder="Sermon title"><input id="md" type="date">
-    <input id="mp" placeholder="Preacher (optional)"><textarea id="mn" placeholder="Notes / verses / link"></textarea>
-    <button class="btn" id="ms">Save sermon</button>
 
     <h2>💾 Backup &amp; Publish</h2>
     <p class="muted">Everything you add or change here (songs, verses, settings, colours) is saved on this device. To show it to everyone: tap Export, then replace <b>songs.json</b> in GitHub.</p>
@@ -329,8 +392,7 @@ function adminView() {
     <label class="btn alt" style="display:inline-block">Import JSON<input id="im" type="file" accept=".json" hidden></label>
     <button class="btn alt" id="lo">Logout</button>
 
-    <h2>Songs (${songs().length})</h2><div id="al"></div>
-    <h2>Sermons (${sermons().length})</h2><div id="ml"></div>`;
+    <h2>Songs (${songs().length})</h2><div id="al"></div>`;
 
   $('#pubsave').onclick = async () => {
     const o = { user: $('#pu').value.trim(), repo: $('#pr').value.trim(), branch: $('#pbr').value.trim() || 'main', token: $('#pt').value.trim() };
@@ -345,7 +407,7 @@ function adminView() {
   // settings form values
   $('#sm').value = s.themeMode; $('#sfx').value = s.fx || 'auto'; $('#sflk').value = s.flake || 'soft'; $('#stoy').value = s.toys || 'both';
   $('#sendplough').onclick = () => { if (!(window.HOSTheme && HOSTheme.send('plough'))) alert('Choose Snow or Heavy snow as the background effect (and save) first, then try again.'); };
-  $('#svl').value = s.verseLang || 'en'; $('#scc').checked = !!s.colors;
+  $('#svl').value = s.verseLang || 'en'; $('#scc').checked = !!s.colors; $('#srev').checked = !!s.shakeRev;
   $('#geo').onclick = () => navigator.geolocation
     ? navigator.geolocation.getCurrentPosition(p => { $('#slat').value = p.coords.latitude.toFixed(4); $('#slon').value = p.coords.longitude.toFixed(4); $('#scity').value = 'My location'; },
       () => alert('Location permission denied'))
@@ -354,7 +416,7 @@ function adminView() {
     const col = m => Object.fromEntries(['bg', 'title', 'a1', 'a2'].map(k => [k, $(`#c-${m}-${k}`).value]));
     localSettings = {
       appName: $('#sn').value.trim() || DEF.appName, church: $('#sc2').value.trim() || DEF.church,
-      themeMode: $('#sm').value, fx: $('#sfx').value, flake: $('#sflk').value, snow: true, toys: $('#stoy').value, verseLang: $('#svl').value,
+      themeMode: $('#sm').value, fx: $('#sfx').value, flake: $('#sflk').value, shakeRev: $('#srev').checked, snow: true, toys: $('#stoy').value, verseLang: $('#svl').value,
       city: $('#scity').value.trim() || DEF.city, lat: parseFloat($('#slat').value) || DEF.lat, lon: parseFloat($('#slon').value) || DEF.lon,
       colors: $('#scc').checked ? { light: col('light'), dark: col('dark') } : null
     };
@@ -384,24 +446,24 @@ function adminView() {
     const title = $('#st').value.trim(), lyrics = $('#sy').value.trim();
     if (!title || !lyrics) return alert('Title and lyrics required');
     const id = $('#sid').value || uid('s-');
+    const lang = detectLang(title + '\n' + lyrics);
+    if (!lang) return alert('Only English and Telugu songs can be added. This song looks like another language.');
     local.songs = local.songs.filter(x => x.id !== id);
-    local.songs.push({ id, title, lang: $('#sl').value, category: $('#sc').value, lyrics });
+    local.songs.push({ id, title, lang, category: $('#sc').value, lyrics });
     local.deleted = local.deleted.filter(x => x !== id);
     persist(); adminView();
   };
   $('#bs').onclick = () => {
     const parts = $('#bulk').value.split(/^\s*---\s*$/m).map(p => p.trim()).filter(Boolean);
-    let n = 0;
+    let n = 0, skip = 0;
     parts.forEach(p => {
       const [title, ...rest] = p.split('\n'); const lyrics = rest.join('\n').trim();
-      if (title.trim() && lyrics) { local.songs.push({ id: uid('s-'), title: title.trim(), lang: $('#bl').value, category: 'Other', lyrics }); n++; }
+      if (!title.trim() || !lyrics) return;
+      const lang = detectLang(title + '\n' + lyrics);
+      if (!lang) { skip++; return; }
+      local.songs.push({ id: uid('s-'), title: title.trim(), lang, category: 'Other', lyrics }); n++;
     });
-    persist(); alert(n + ' songs added'); adminView();
-  };
-  $('#ms').onclick = () => {
-    const title = $('#mt').value.trim(); if (!title) return alert('Title required');
-    local.sermons.push({ id: uid('m-'), title, date: $('#md').value, preacher: $('#mp').value.trim(), notes: $('#mn').value.trim() });
-    persist(); adminView();
+    persist(); alert(n + ' songs added' + (skip ? `, ${skip} skipped (only English and Telugu are allowed)` : '')); adminView();
   };
   $('#ex').onclick = () => {
     const blob = new Blob([JSON.stringify(exportData(), null, 2)], { type: 'application/json' });
@@ -410,8 +472,7 @@ function adminView() {
   $('#im').onchange = async e => {
     try {
       const d = JSON.parse(await e.target.files[0].text());
-      (d.songs || []).forEach(x => { if (x.title && x.lyrics) local.songs.push({ id: x.id || uid('s-'), lang: 'Other', category: 'Other', ...x }); });
-      (d.sermons || []).forEach(m => { if (m.title) local.sermons.push({ id: m.id || uid('m-'), ...m }); });
+      (d.songs || []).forEach(x => { const lang = x.title && x.lyrics && detectLang(x.title + '\n' + x.lyrics); if (lang) local.songs.push({ id: x.id || uid('s-'), category: 'Other', ...x, lang }); });
       (d.verses || []).forEach(v => { if (v.ref && v.en) local.verses.push({ id: v.id || uid('v-'), tags: ['general'], ...v }); });
       if (d.settings) { localSettings = { ...localSettings, ...d.settings }; save('hos_settings', localSettings); fire(); }
       persist(); adminView();
@@ -421,15 +482,12 @@ function adminView() {
 
   $('#al').innerHTML = songs().map(x => `<div class="card"><h3>${esc(x.title)}</h3>
     <button class="btn alt" data-e="${x.id}">Edit</button><button class="btn del" data-d="${x.id}">Delete</button></div>`).join('');
-  $('#ml').innerHTML = sermons().map(m => `<div class="card"><h3>${esc(m.title)}</h3>
-    <button class="btn del" data-dm="${m.id}">Delete</button></div>`).join('');
   app.querySelectorAll('[data-e]').forEach(b => b.onclick = () => {
     const x = songs().find(y => y.id === b.dataset.e);
-    $('#sid').value = x.id; $('#st').value = x.title; $('#sl').value = x.lang; $('#sc').value = x.category; $('#sy').value = x.lyrics;
+    $('#sid').value = x.id; $('#st').value = x.title; $('#sc').value = x.category; $('#sy').value = x.lyrics;
     $('#st').scrollIntoView({ behavior: 'smooth' });
   });
   app.querySelectorAll('[data-d]').forEach(b => b.onclick = () => del(b.dataset.d, 'songs'));
-  app.querySelectorAll('[data-dm]').forEach(b => b.onclick = () => del(b.dataset.dm, 'sermons'));
 }
 function del(id, key) {
   if (!confirm('Delete?')) return;
@@ -438,9 +496,9 @@ function del(id, key) {
 
 // ---------- router ----------
 function route() {
-  const [r, id] = location.hash.replace(/^#\/?/, '').split('/');
+  const parts = location.hash.replace(/^#\/?/, '').split('/'), r = parts[0], id = parts[1];
   document.querySelectorAll('.tabs a').forEach(a => a.classList.toggle('on', a.dataset.r === (r === 'song' ? 'songs' : r || '')));
-  ({ '': home, songs: songsView, song: () => songView(id), favs: favsView, sermon: sermonView, admin: adminView }[r || ''] || home)();
+  ({ '': home, songs: songsView, song: () => songView(id), favs: favsView, bible: () => window.HOSBible ? HOSBible.view(parts.slice(1), app) : home(), admin: adminView }[r || ''] || home)();
   scrollTo(0, 0);
 }
 addEventListener('hashchange', route);
@@ -461,7 +519,7 @@ const inAdmin = () => location.hash.startsWith('#/admin');
 async function refreshData() {
   if (await loadData() && !inAdmin()) { route(); toast('🎵 New songs & updates received'); }
 }
-const VFILES = ['index.html', 'app.js', 'theme.js', 'style.css', 'effects.css', 'verses.js'];
+const VFILES = ['index.html', 'app.js', 'theme.js', 'bible.js', 'style.css', 'effects.css', 'verses.js'];
 async function checkVersion() {
   if (inAdmin()) return;
   try {
@@ -472,10 +530,13 @@ async function checkVersion() {
     else if (!old) localStorage.setItem('hos_ver', sig);
   } catch {}
 }
-const tick = () => { refreshData(); checkVersion(); };
-document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
+const tick = () => { dayCheck(); refreshData(); checkVersion(); };
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { scheduleMidnight(); tick(); } });
 addEventListener('online', tick);
+addEventListener('focus', dayCheck);
+addEventListener('pageshow', dayCheck);
 setInterval(() => { if (!document.hidden) tick(); }, 2 * 60 * 1000);
+scheduleMidnight();
 
 applyBrand();
 loadData().finally(() => { route(); setTimeout(checkVersion, 4000); });

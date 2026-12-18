@@ -9,8 +9,8 @@ const PAL = {
     dark:  { bg: '#0b0a1f', card: '#16143a', text: '#efeaff', muted: '#a49fcf', line: '#2a2760', title: '#f5c542', a1: '#2a1a7a', a2: '#5b2fc0', gold: '#f5c542' }
   },
   christmas: {
-    light: { bg: '#eaf1fb', card: '#ffffff', text: '#18243a', muted: '#5d7088', line: '#cddcf0', title: '#b71c1c', a1: '#b71c1c', a2: '#1b5e20', gold: '#d4a017' },
-    dark:  { bg: '#0a1030', card: '#131b45', text: '#f1f4ff', muted: '#9aa7d6', line: '#26316b', title: '#ffcf70', a1: '#1a2766', a2: '#8e1b2e', gold: '#ffcf70' }
+    light: { bg: '#e8effa', card: '#ffffff', text: '#16213a', muted: '#586a88', line: '#c9d8ef', title: '#1f3a8a', a1: '#233d8f', a2: '#4a6fd0', gold: '#d4a017' },
+    dark:  { bg: '#070c2b', card: '#111a48', text: '#f1f4ff', muted: '#9aa7d6', line: '#26316b', title: '#ffcf70', a1: '#1b2a72', a2: '#3b3394', gold: '#ffcf70' }
   },
   easter: {
     light: { bg: '#fff9ec', card: '#ffffff', text: '#2a2140', muted: '#7a6f94', line: '#eadcf5', title: '#7b1fa2', a1: '#7b1fa2', a2: '#c79100', gold: '#e0a800' },
@@ -29,6 +29,7 @@ function active() {
   if (off >= -7 && off <= 1) return 'easter';
   return 'royal';
 }
+const rgba = (h, a) => { try { let x = String(h).replace('#', ''); if (x.length === 3) x = x.split('').map(c => c + c).join(''); const n = parseInt(x, 16); return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`; } catch { return h; } };
 function effective(m) {
   const s = H.settings(), custom = s.colors && s.colors[m];
   return { ...PAL[active()][m], ...(custom || {}) };
@@ -151,6 +152,9 @@ let built = false, canvas, ctx, toy, btn;
 let W = 0, H2 = 0, tabsH = 0, flakes = [], shooting = [], cur = null;
 let state = 'fill', kind = 'santa', sx = 0, tw = 0, dur = 6000, toyEdge = 0, running = false, last = 0;
 let surfaces = [], surfT = 0, lastS = [], tabsSf = null, balls = [], nextBall = 0, landed = 0;
+let puffs = [], wind = 0, tilt = 0, shakeUntil = 0, shakeDir = 1;
+const ptr = { x: 0, y: 0, vx: 0, vy: 0, on: false };
+const R = 58;                                          // how far the finger / arrow reaches
 const LAND = 300;                                  // landings before the toy comes to clean
 const rand = (a, b) => a + Math.random() * (b - a);
 const getOff = () => { try { return localStorage.getItem('hos_snow'); } catch { return null; } };
@@ -243,16 +247,41 @@ function drawBall(b) {
   ctx.save(); ctx.shadowColor = 'rgba(0,0,30,.35)'; ctx.shadowBlur = 5; ctx.fillStyle = g;
   ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, 6.283); ctx.fill(); ctx.restore();
 }
+function spawnPuff(x, y, vx, vy, r) { if (puffs.length < 240) puffs.push({ x, y, vx, vy, r: r || rand(1, 2.4), life: 1 }); }
 function snowFrame(t, dt, k, acc, dark, soft) {
   const S = getSurfaces(t); lastS = S;
+  wind *= Math.pow(0.94, k); ptr.vx *= Math.pow(0.8, k); ptr.vy *= Math.pow(0.8, k);
+  const wd = wind + tilt, shaking = t < shakeUntil;
   // snow also drifts onto the tab bar (the "dock")
   if (tabsSf && Math.random() < 0.5) addSnow(tabsSf, Math.floor(Math.random() * tabsSf.cols), 0.14 * acc);
+  // the finger (or mouse arrow) brushes piled-up snow off whatever it passes over
+  if (ptr.on) for (const sf of S) {
+    if (Math.abs(ptr.y - sf.top) > R * 0.9 || ptr.x < sf.x0 - R || ptr.x > sf.x1 + R) continue;
+    for (let c = 0; c < sf.cols; c++) {
+      const cx = sf.x0 + (c + 0.5) * sf.cw, dx = cx - ptr.x, ad = Math.abs(dx);
+      if (ad > R * 0.8 || sf.h[c] < 0.3) continue;
+      const amt = 1 - ad / (R * 0.8);
+      if (Math.random() < 0.35 * amt) spawnPuff(cx, sf.top - sf.h[c], (dx >= 0 ? 1 : -1) * rand(0.4, 1.8) + ptr.vx * 0.05, rand(-1.4, -0.2));
+      sf.h[c] *= 1 - 0.2 * amt;
+    }
+  }
+  // shaking the phone makes the piled snow fall off
+  if (shaking) for (const sf of S) for (let c = 0; c < sf.cols; c++) {
+    const h = sf.h[c]; if (h < 0.25) continue;
+    if (Math.random() < Math.min(0.9, h / 5)) spawnPuff(sf.x0 + (c + 0.5) * sf.cw, sf.top - h, shakeDir * rand(0.8, 3.6) + wd * 0.6, rand(-0.6, 1.4), rand(1.2, 3));
+    sf.h[c] = h * 0.86;
+  }
   ctx.fillStyle = '#ffffff'; ctx.shadowColor = dark ? 'rgba(190,215,255,.9)' : 'rgba(90,140,220,.9)'; ctx.shadowBlur = 4;
   for (const sf of S) drawSurface(sf);
   ctx.globalAlpha = 0.92; ctx.textBaseline = 'top';
   for (const f of flakes) {
     const py = f.y;
-    f.y += f.s * k; f.d += 0.012 * k; f.x += Math.sin(f.d) * 0.35 * k;      // slow motion
+    f.y += f.s * k; f.d += 0.012 * k; f.x += (Math.sin(f.d) * 0.35 + wd * (0.5 + f.sz / 24)) * k;      // slow motion; phone movement blows it sideways
+    if (ptr.on) {                                                                                       // finger pushes the flakes away
+      const dx = f.x - ptr.x, dy = f.y - ptr.y, d2 = dx * dx + dy * dy;
+      if (d2 < R * R) { const d = Math.sqrt(d2) || 1, fo = 1 - d / R; f.ix = (f.ix || 0) + dx / d * fo * 3.2 + ptr.vx * 0.06 * fo; f.iy = (f.iy || 0) + dy / d * fo * 3.2 + ptr.vy * 0.06 * fo; }
+    }
+    if (f.ix || f.iy) { f.x += f.ix * k; f.y += f.iy * k; f.ix *= Math.pow(0.93, k); f.iy *= Math.pow(0.93, k); if (Math.abs(f.ix) < 0.01) f.ix = 0; if (Math.abs(f.iy) < 0.01) f.iy = 0; }
     let hit = false;
     for (const sf of S) {
       if (f.x > sf.x0 && f.x < sf.x1) {
@@ -261,25 +290,36 @@ function snowFrame(t, dt, k, acc, dark, soft) {
       }
     }
     if (hit) { if (state === 'fill') landed++; Object.assign(f, mk(false)); continue; }
-    if (f.y > H2 + 10) { Object.assign(f, mk(false)); continue; }
+    if (f.y > H2 + 10 || f.y < -80) { Object.assign(f, mk(false)); continue; }
     if (f.x > W + 20) f.x = -20; else if (f.x < -20) f.x = W + 20;
     if (soft) { ctx.beginPath(); ctx.arc(f.x, f.y, f.sz / 8, 0, 6.283); ctx.fill(); }
     else { ctx.font = f.sz + 'px serif'; ctx.fillStyle = dark ? '#ffffff' : '#5b9be0'; ctx.fillText('❄', f.x, f.y); }
   }
+  // snow dust that is brushed / shaken off
+  ctx.fillStyle = '#ffffff';
+  for (let i = puffs.length - 1; i >= 0; i--) {
+    const p = puffs[i];
+    p.vy += 0.05 * k; p.vx *= Math.pow(0.985, k); p.x += (p.vx + wd * 0.5) * k; p.y += p.vy * k; p.life -= dt / 800;
+    if (p.life <= 0 || p.y > H2 + 10) { puffs.splice(i, 1); continue; }
+    ctx.globalAlpha = Math.min(1, p.life * 1.4); ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.fill();
+  }
   ctx.shadowBlur = 0; ctx.globalAlpha = 1;
-  // snowballs that fall and rest on top of things
-  if (state === 'fill' && t > nextBall && balls.length < 2) { balls.push({ x: rand(40, W - 40), y: -20, r: rand(8, 13), on: null, dx: 0, age: 0 }); nextBall = t + rand(6000, 12000); }
+  // snowballs that fall and rest on top of things; a finger flick or a shake knocks them off
+  if (state === 'fill' && t > nextBall && balls.length < 2) { balls.push({ x: rand(40, W - 40), y: -20, r: rand(8, 13), on: null, dx: 0, age: 0, vx: 0, vy: 0.9 }); nextBall = t + rand(6000, 12000); }
   for (let i = balls.length - 1; i >= 0; i--) {
     const b = balls[i];
+    if (ptr.on) { const dx = b.x - ptr.x, dy = b.y - ptr.y; if (dx * dx + dy * dy < (b.r + 30) * (b.r + 30)) { b.on = null; b.vx = (dx >= 0 ? 1 : -1) * rand(2.5, 4.5) + ptr.vx * 0.15; b.vy = -2.4; b.y -= 2; } }
+    if (shaking && b.on) { b.on = null; b.vx = shakeDir * rand(2.5, 4.5); b.vy = -1.8; b.y -= 2; }
     if (!b.on) {
-      const py = b.y; b.y += 0.9 * k; b.x += Math.sin(t / 900 + i) * 0.2;
+      const py = b.y; b.vy += (0.9 - b.vy) * 0.045 * k; b.vx *= Math.pow(0.975, k);
+      b.y += b.vy * k; b.x += (b.vx + wd * 0.8 + Math.sin(t / 900 + i) * 0.2) * k;
       for (const sf of S) {
         if (b.x > sf.x0 && b.x < sf.x1) {
           const sy = topAt(sf, colAt(sf, b.x));
-          if (py + b.r < sy && b.y + b.r >= sy) { b.on = sf.el; b.dx = b.x - (sf.x0 - 6); break; }
+          if (py + b.r < sy && b.y + b.r >= sy) { b.on = sf.el; b.dx = b.x - (sf.x0 - 6); b.vx = 0; break; }
         }
       }
-      if (b.y > H2 + 20) { balls.splice(i, 1); continue; }
+      if (b.y > H2 + 20 || b.x < -40 || b.x > W + 40) { balls.splice(i, 1); continue; }
     } else {
       const sf = S.find(q => q.el === b.on);
       if (!sf) { balls.splice(i, 1); continue; }
@@ -368,7 +408,7 @@ function effects() {
   btn.style.display = m !== 'none' ? 'inline-block' : 'none';
   const off = getOff() === 'off'; btn.classList.toggle('off', off);
   const want = m !== 'none' && !off;
-  if (m !== 'none' && m !== cur) { cur = m; rebuild(); landed = 0; balls = []; nextBall = performance.now() + 3000; state = 'fill'; toy.style.display = 'none'; }
+  if (m !== 'none' && m !== cur) { cur = m; rebuild(); landed = 0; balls = []; puffs = []; nextBall = performance.now() + 3000; state = 'fill'; toy.style.display = 'none'; }
   canvas.style.display = want ? '' : 'none';
   if (want) { if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); } }
   else { running = false; toy.style.display = 'none'; state = 'fill'; }
@@ -377,12 +417,55 @@ function send(k) {                                   // "send the snowplough now
   if (!running || state !== 'fill' || !((FX[cur] || {}).acc)) return false;
   startToy(k); return true;
 }
+// ----- finger (mobile) / arrow (computer) and phone-shake control -----
+let lastTouch = 0;
+const setPtr = (x, y, on) => { if (ptr.on && on) { ptr.vx = Math.max(-30, Math.min(30, x - ptr.x)); ptr.vy = Math.max(-30, Math.min(30, y - ptr.y)); } else { ptr.vx = ptr.vy = 0; } ptr.x = x; ptr.y = y; ptr.on = on; };
+const touchPos = e => { lastTouch = Date.now(); const t = e.touches && e.touches[0]; if (t) setPtr(t.clientX, t.clientY, true); };
+addEventListener('touchstart', touchPos, { passive: true });
+addEventListener('touchmove', touchPos, { passive: true });
+const touchEnd = () => { lastTouch = Date.now(); ptr.on = false; };
+addEventListener('touchend', touchEnd, { passive: true }); addEventListener('touchcancel', touchEnd, { passive: true });
+addEventListener('mousemove', e => { if (Date.now() - lastTouch < 700) return; setPtr(e.clientX, e.clientY, true); }, { passive: true });
+document.addEventListener('mouseleave', () => { ptr.on = false; });
+
+const grav = { x: 0, y: 0, z: 0 }; let gInit = false, lastShake = 0, tiltX = 0;
+function onMotion(e) {
+  const sg = H.settings().shakeRev ? -1 : 1, a = e.accelerationIncludingGravity, l = e.acceleration;
+  let lx = 0, ly = 0, lz = 0;
+  if (l && l.x != null) { lx = l.x; ly = l.y || 0; lz = l.z || 0; }
+  else if (a && a.x != null) {
+    if (!gInit) { grav.x = a.x; grav.y = a.y; grav.z = a.z; gInit = true; }
+    grav.x = grav.x * 0.9 + a.x * 0.1; grav.y = grav.y * 0.9 + a.y * 0.1; grav.z = grav.z * 0.9 + a.z * 0.1;
+    lx = a.x - grav.x; ly = a.y - grav.y; lz = a.z - grav.z;
+  } else return;
+  if (a && a.x != null) { tiltX = tiltX * 0.9 + a.x * 0.1; tilt = Math.abs(tiltX) > 2.5 ? Math.max(-0.3, Math.min(0.3, -tiltX * 0.02 * sg)) : 0; }   // tilt the phone: snow slides to the low side
+  wind = Math.max(-4, Math.min(4, wind + lx * 0.06 * sg));                        // phone moves right -> snow moves right, left -> left
+  const now = Date.now();
+  if (Math.hypot(lx, ly, lz) > 15 && now - lastShake > 800) {                     // a real shake: the piled snow falls off
+    lastShake = now; shakeUntil = performance.now() + 900; shakeDir = wind >= 0 ? 1 : -1; landed = 0;
+  }
+}
+let motionOn = false;
+const bindMotion = () => { if (!motionOn) { motionOn = true; addEventListener('devicemotion', onMotion); } };
+if (typeof DeviceMotionEvent !== 'undefined') {
+  bindMotion();                                                                  // Android: works straight away, no permission needed
+  if (typeof DeviceMotionEvent.requestPermission === 'function') {              // iPhone asks for permission once (on the first tap)
+    addEventListener('click', function ask() { removeEventListener('click', ask); try { DeviceMotionEvent.requestPermission().catch(() => {}); } catch {} });
+  }
+}
+
 window.HOSTheme = { active, effective, send };
 
 // ---------- apply ----------
 function apply() {
   const th = active(), p = effective(mode());
   for (const [k, v] of Object.entries(p)) root.style.setProperty('--' + k, v);
+  const dk = mode() === 'dark', set = (k, v) => root.style.setProperty(k, v);
+  set('--glass', rgba(p.card, dk ? 0.46 : 0.55)); set('--glass2', rgba(p.card, dk ? 0.76 : 0.82));
+  set('--glassline', dk ? 'rgba(255,255,255,.16)' : 'rgba(255,255,255,.85)'); set('--glassedge', dk ? 'rgba(255,255,255,.18)' : 'rgba(255,255,255,.7)');
+  set('--gshadow', dk ? '0 10px 30px rgba(0,0,0,.42)' : '0 10px 30px rgba(40,55,120,.16)');
+  set('--tint1', rgba(p.a1, dk ? 0.78 : 0.92)); set('--tint2', rgba(p.a2, dk ? 0.62 : 0.86));
+  set('--orb1', rgba(p.a2, dk ? 0.40 : 0.26)); set('--orb2', rgba(p.gold, dk ? 0.20 : 0.26)); set('--orb3', rgba(p.a1, dk ? 0.50 : 0.22));
   root.dataset.skin = th; root.classList.toggle('xmas', th === 'christmas'); root.classList.toggle('scene', th === 'christmas');
   root.style.setProperty('--scene', SCENE);
   const tc = document.querySelector('meta[name=theme-color]'); if (tc) tc.content = p.a1;
@@ -392,5 +475,6 @@ new MutationObserver(apply).observe(root, { attributes: true, attributeFilter: [
 addEventListener('hos:settings', apply);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) apply(); });
 apply();
-window.__xmas = { fill: () => { for (const sf of getSurfaces(performance.now() + 1000)) sf.h.fill(sf.max * 0.8); landed = LAND - 1; }, send };   // test hook
+window.__xmas = { put: (i, x, y) => { const f = flakes[i]; f.x = x; f.y = y; f.ix = 0; f.iy = 0; f.s = 0.01; f.d = 0; }, pos: i => [flakes[i].x, flakes[i].y], fill: () => { for (const sf of getSurfaces(performance.now() + 1000)) sf.h.fill(sf.max * 0.8); landed = LAND - 1; }, send,
+  dbg: () => ({ puffs: puffs.length, balls: balls.map(b => !!b.on), wind, tilt, maxH: Math.max(0, ...lastS.flatMap(sf => [...sf.h])), sumH: lastS.reduce((a, sf) => a + sf.h.reduce((x, y) => x + y, 0), 0), flakes: flakes.map(f => [f.x, f.y]) }) };   // test hooks
 })();
