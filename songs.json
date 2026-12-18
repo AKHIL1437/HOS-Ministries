@@ -10,8 +10,14 @@
     "lat": 17.385,
     "lon": 78.4867,
     "colors": null,
-    "fx": "auto",
-    "flake": "soft"
+    "fx": "heavy",
+    "flake": "soft",
+    "greet": "",
+    "heroTitle": "Praise The Lord",
+    "tagline": "Welcome To HOUSE OF SHALOM MINISTRIES",
+    "loginOn": true,
+    "memberHook": "",
+    "shakeRev": false
   },
   "songs": [
     {
