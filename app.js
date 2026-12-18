@@ -236,7 +236,9 @@ function scheduleMidnight() {
 const isHome = () => ['', '#', '#/'].includes(location.hash);
 function home() {
   const s = settings(), th = (window.HOSTheme && HOSTheme.active()) || 'royal';
-  const greet = th === 'christmas' ? '🎄 Merry Christmas &amp; Happy New Year 🎅' : th === 'easter' ? '🌅 Happy Easter — He is risen!' : '';
+  const auto = th === 'christmas' ? '🎄 Merry Christmas &amp; Happy New Year 🎅' : th === 'easter' ? '🌅 Happy Easter — He is risen!' : '';
+  const own = (s.greet || '').trim();
+  const greet = own === '-' ? '' : own ? esc(own) : auto;            // own text from Admin; "-" hides it; empty = automatic by season
   app.innerHTML = `
   <div class="hero">
     <img src="logo.png" alt="" onerror="this.style.display='none'">
@@ -335,6 +337,9 @@ function adminView() {
     <div class="card">
       <label class="lab">App name</label><input id="sn" value="${esc(s.appName)}">
       <label class="lab">Church name</label><input id="sc2" value="${esc(s.church)}">
+      <label class="lab">Banner message (small text under the church name)</label>
+      <input id="sgr" value="${esc(s.greet || '')}" placeholder="e.g. 🎄 Merry Christmas &amp; Happy New Year 🎅">
+      <p class="muted">Empty = automatic (Christmas / Easter greeting). Type <b>-</b> to hide it. You can add emojis too.</p>
       <label class="lab">Theme</label>
       <select id="sm">
         <option value="auto">Auto (Christmas Dec 1–Jan 5, Easter week, else Royal)</option>
@@ -415,7 +420,7 @@ function adminView() {
   $('#setsave').onclick = () => {
     const col = m => Object.fromEntries(['bg', 'title', 'a1', 'a2'].map(k => [k, $(`#c-${m}-${k}`).value]));
     localSettings = {
-      appName: $('#sn').value.trim() || DEF.appName, church: $('#sc2').value.trim() || DEF.church,
+      appName: $('#sn').value.trim() || DEF.appName, church: $('#sc2').value.trim() || DEF.church, greet: $('#sgr').value.trim(),
       themeMode: $('#sm').value, fx: $('#sfx').value, flake: $('#sflk').value, shakeRev: $('#srev').checked, snow: true, toys: $('#stoy').value, verseLang: $('#svl').value,
       city: $('#scity').value.trim() || DEF.city, lat: parseFloat($('#slat').value) || DEF.lat, lon: parseFloat($('#slon').value) || DEF.lon,
       colors: $('#scc').checked ? { light: col('light'), dark: col('dark') } : null
